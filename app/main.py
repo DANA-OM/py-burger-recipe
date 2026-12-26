@@ -29,27 +29,26 @@ class Number(Validator):
 
     def validate(self, value: Any) -> None:
         if type(value) is not int:
-            raise TypeError(
-                f"Expected {value!r} to be an integer"
-            )
-        if self.min_value is not None and value < self.min_value:
+            raise TypeError("Quantity should be integer.")
+        if (
+            self.min_value is not None and value < self.min_value
+        ) or (
+            self.max_value is not None and value > self.max_value
+        ):
             raise ValueError(
-                f"Quantity should not be less than {self.min_value}"
-            )
-        if self.max_value is not None and value > self.max_value:
-            raise ValueError(
-                f"Quantity should not be greater than {self.max_value}"
+                "Quantity should not be less than "
+                f"{self.min_value} and greater than {self.max_value}."
             )
 
 
 class OneOf(Validator):
-    def __init__(self, *options: str) -> None:
-        self.options = set(options)
+    def __init__(self, options: tuple) -> None:
+        self.options = options
 
     def validate(self, value: Any) -> None:
         if value not in self.options:
             raise ValueError(
-                f"Expected {value!r} to be one of {self.options!r}"
+                f"Expected {value} to be one of {self.options}."
             )
 
 
@@ -59,7 +58,7 @@ class BurgerRecipe:
     tomatoes = Number(min_value=0, max_value=3)
     cutlets = Number(min_value=1, max_value=3)
     eggs = Number(min_value=0, max_value=2)
-    sauce = OneOf("ketchup", "mayo", "burger")
+    sauce = OneOf(("ketchup", "mayo", "burger"))
 
     def __init__(
         self,
