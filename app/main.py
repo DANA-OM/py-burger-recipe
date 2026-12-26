@@ -4,16 +4,16 @@ from typing import Any
 
 class Validator(ABC):
     def __set_name__(self, owner: type, name: str) -> None:
-        self.private_name = "_" + name
+        self.protected_name = "_" + name
 
     def __get__(self, obj: Any, objtype: type = None) -> Any:
         if obj is None:
             return self
-        return getattr(obj, self.private_name)
+        return getattr(obj, self.protected_name)
 
     def __set__(self, obj: Any, value: Any) -> None:
         self.validate(value)
-        setattr(obj, self.private_name, value)
+        setattr(obj, self.protected_name, value)
 
     @abstractmethod
     def validate(self, value: Any) -> None:
