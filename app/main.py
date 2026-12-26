@@ -4,18 +4,16 @@ from typing import Any
 
 class Validator(ABC):
     def __set_name__(self, owner: type, name: str) -> None:
-        self.protected_name = "_" + name
+        self.private_name = "_" + name
 
-    def __get__(
-        self, instance: object, owner: type | None = None
-    ) -> Any:
-        if instance is None:
+    def __get__(self, obj: Any, objtype: type = None) -> Any:
+        if obj is None:
             return self
-        return getattr(instance, self.protected_name)
+        return getattr(obj, self.private_name)
 
-    def __set__(self, instance: object, value: Any) -> None:
+    def __set__(self, obj: Any, value: Any) -> None:
         self.validate(value)
-        setattr(instance, self.protected_name, value)
+        setattr(obj, self.private_name, value)
 
     @abstractmethod
     def validate(self, value: Any) -> None:
@@ -24,53 +22,57 @@ class Validator(ABC):
 
 class Number(Validator):
     def __init__(
-        self, minvalue: int | None = None, maxvalue: int | None = None
+        self, min_value: int = None, max_value: int = None
     ) -> None:
-        self.minvalue = minvalue
-        self.maxvalue = maxvalue
+        self.min_value = min_value
+        self.max_value = max_value
 
     def validate(self, value: Any) -> None:
         if type(value) is not int:
-            raise TypeError("Value should be integer")
-        if self.minvalue is not None and value < self.minvalue:
-            raise ValueError(
-                f"Value should not be less than {self.minvalue}"
+            raise TypeError(
+                f"Expected {value!r} to be an integer"
             )
-        if self.maxvalue is not None and value > self.maxvalue:
+        if self.min_value is not None and value < self.min_value:
             raise ValueError(
-                f"Value should not be greater than {self.maxvalue}"
+                f"Quantity should not be less than {self.min_value}"
+            )
+        if self.max_value is not None and value > self.max_value:
+            raise ValueError(
+                f"Quantity should not be greater than {self.max_value}"
             )
 
 
 class OneOf(Validator):
     def __init__(self, *options: str) -> None:
-        self.options = options
+        self.options = set(options)
 
     def validate(self, value: Any) -> None:
         if value not in self.options:
-            raise ValueError(f"Value should be one of {self.options}")
+            raise ValueError(
+                f"Expected {value!r} to be one of {self.options!r}"
+            )
 
 
 class BurgerRecipe:
-    name = OneOf("classic", "cheeseburger", "veggie")
-    bun = Number(minvalue=1, maxvalue=2)
-    cheese = Number(minvalue=0, maxvalue=4)
-    tomato = Number(minvalue=0, maxvalue=10)
-    cutlet = Number(minvalue=1, maxvalue=10)
-    sauce = Number(minvalue=1, maxvalue=3)
+    buns = Number(min_value=2, max_value=3)
+    cheese = Number(min_value=0, max_value=2)
+    tomatoes = Number(min_value=0, max_value=3)
+    cutlets = Number(min_value=1, max_value=3)
+    eggs = Number(min_value=0, max_value=2)
+    sauce = OneOf("ketchup", "mayo", "burger")
 
     def __init__(
         self,
-        name: str,
-        bun: int,
+        buns: int,
         cheese: int,
-        tomato: int,
-        cutlet: int,
-        sauce: int,
+        tomatoes: int,
+        cutlets: int,
+        eggs: int,
+        sauce: str,
     ) -> None:
-        self.name = name
-        self.bun = bun
+        self.buns = buns
         self.cheese = cheese
-        self.tomato = tomato
-        self.cutlet = cutlet
+        self.tomatoes = tomatoes
+        self.cutlets = cutlets
+        self.eggs = eggs
         self.sauce = sauce
